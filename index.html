@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B6 Inheritance and Variation Flashcards</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .perspective {
+            perspective: 1000px;
+        }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+        .flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+        .flip-card-back {
+            transform: rotateY(180deg);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen flex flex-col items-center p-4 font-sans text-slate-800">
+
+    <!-- Header -->
+    <header class="w-full max-w-2xl mt-8 mb-6 text-center">
+        <h1 class="text-3xl font-bold text-indigo-700">B6 Inheritance and Variation</h1>
+        <p class="text-slate-500 mt-2 text-sm uppercase tracking-widest">GCSE Biology Revision</p>
+    </header>
+
+    <!-- Stats & Controls -->
+    <div class="w-full max-w-md flex justify-between items-center mb-4 px-2">
+        <div class="text-sm font-medium text-slate-600">
+            Card <span id="current-index">1</span> of <span id="total-cards">20</span>
+        </div>
+        <button onclick="shuffleCards()" class="text-xs bg-indigo-100 text-indigo-700 px-3 py-1 rounded-full font-semibold hover:bg-indigo-200 transition-colors">
+            SHUFFLE DECK
+        </button>
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="w-full max-w-md bg-slate-200 h-1.5 rounded-full mb-8 overflow-hidden">
+        <div id="progress-bar" class="bg-indigo-500 h-full transition-all duration-300" style="width: 5%"></div>
+    </div>
+
+    <!-- Flashcard Area -->
+    <main class="w-full max-w-md h-80 perspective group" id="card-container">
+        <div class="flip-card-inner w-full h-full" onclick="toggleFlip()">
+            <!-- Front -->
+            <div class="flip-card-front bg-white border-2 border-indigo-100">
+                <h2 id="card-term" class="text-2xl font-bold text-slate-800"></h2>
+            </div>
+            <!-- Back -->
+            <div class="flip-card-back bg-indigo-600 text-white">
+                <p id="card-definition" class="text-lg leading-relaxed font-medium"></p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Navigation -->
+    <nav class="w-full max-w-md flex justify-between mt-10 gap-4">
+        <button onclick="prevCard()" class="flex-1 bg-white border border-slate-200 py-3 rounded-xl font-semibold shadow-sm hover:bg-slate-50 active:scale-95 transition-all text-slate-700">
+            Previous
+        </button>
+        <button onclick="nextCard()" class="flex-1 bg-indigo-600 py-3 rounded-xl font-semibold shadow-md hover:bg-indigo-700 active:scale-95 transition-all text-white">
+            Next Card
+        </button>
+    </nav>
+
+    <!-- Instructions -->
+    <footer class="mt-12 text-slate-400 text-xs text-center">
+        <p>Click the card to flip and reveal the definition.</p>
+        <p class="mt-1">Use "Next" to continue through the deck.</p>
+    </footer>
+
+    <script>
+        const flashcards = [
+            { term: "Genome", definition: "The entire genetic material of an organism." },
+            { term: "DNA", definition: "A polymer made up of two strands forming a double helix, containing genetic instructions." },
+            { term: "Gene", definition: "A small section of DNA on a chromosome that codes for a specific sequence of amino acids to make a protein." },
+            { term: "Allele", definition: "Different versions of the same gene." },
+            { term: "Genotype", definition: "The collection of alleles that determine an organism's characteristics." },
+            { term: "Phenotype", definition: "The physical characteristics of an organism resulting from its genotype and environment." },
+            { term: "Homozygous", definition: "Having two identical alleles for a particular gene (e.g., BB or bb)." },
+            { term: "Heterozygous", definition: "Having two different alleles for a particular gene (e.g., Bb)." },
+            { term: "Dominant", definition: "An allele that is always expressed, even if only one copy is present." },
+            { term: "Recessive", definition: "An allele that is only expressed if two copies are present (no dominant allele)." },
+            { term: "Gamete", definition: "Specialized sex cells (sperm and egg in humans) that contain half the number of chromosomes." },
+            { term: "Meiosis", definition: "A type of cell division that results in four daughter cells each with half the number of chromosomes of the parent cell." },
+            { term: "Variation", definition: "Differences in the characteristics of individuals in a population." },
+            { term: "Mutation", definition: "A change in the DNA base sequence of a genome." },
+            { term: "Natural Selection", definition: "The process where individuals with characteristics best suited to their environment are more likely to survive and reproduce." },
+            { term: "Evolution", definition: "A change in the inherited characteristics of a population over time through a process of natural selection." },
+            { term: "Speciation", definition: "The formation of new and distinct species in the course of evolution." },
+            { term: "Selective Breeding", definition: "The process by which humans breed plants and animals for particular genetic characteristics." },
+            { term: "Genetic Engineering", definition: "A process which involves modifying the genome of an organism by introducing a gene from another organism." },
+            { term: "Cystic Fibrosis", definition: "An inherited disorder caused by a recessive allele, affecting cell membranes and mucus production." }
+        ];
+
+        let currentIndex = 0;
+        let isFlipped = false;
+        let currentDeck = [...flashcards];
+
+        const container = document.getElementById('card-container');
+        const termEl = document.getElementById('card-term');
+        const defEl = document.getElementById('card-definition');
+        const indexEl = document.getElementById('current-index');
+        const totalEl = document.getElementById('total-cards');
+        const progressEl = document.getElementById('progress-bar');
+
+        function updateCard() {
+            isFlipped = false;
+            container.classList.remove('flipped');
+            
+            const card = currentDeck[currentIndex];
+            termEl.textContent = card.term;
+            defEl.textContent = card.definition;
+            
+            indexEl.textContent = currentIndex + 1;
+            totalEl.textContent = currentDeck.length;
+            
+            const progress = ((currentIndex + 1) / currentDeck.length) * 100;
+            progressEl.style.width = `${progress}%`;
+        }
+
+        function toggleFlip() {
+            isFlipped = !isFlipped;
+            if (isFlipped) {
+                container.classList.add('flipped');
+            } else {
+                container.classList.remove('flipped');
+            }
+        }
+
+        function nextCard() {
+            if (currentIndex < currentDeck.length - 1) {
+                currentIndex++;
+            } else {
+                currentIndex = 0; // Loop back
+            }
+            updateCard();
+        }
+
+        function prevCard() {
+            if (currentIndex > 0) {
+                currentIndex--;
+            } else {
+                currentIndex = currentDeck.length - 1; // Loop back
+            }
+            updateCard();
+        }
+
+        function shuffleCards() {
+            for (let i = currentDeck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [currentDeck[i], currentDeck[j]] = [currentDeck[j], currentDeck[i]];
+            }
+            currentIndex = 0;
+            updateCard();
+        }
+
+        // Initialize first card
+        window.onload = updateCard;
+
+        // Keyboard Support
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                toggleFlip();
+                e.preventDefault();
+            } else if (e.code === 'ArrowRight') {
+                nextCard();
+            } else if (e.code === 'ArrowLeft') {
+                prevCard();
+            }
+        });
+    </script>
+</body>
+</html>
